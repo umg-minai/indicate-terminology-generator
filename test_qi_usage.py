@@ -46,6 +46,15 @@ def test_the_jar_must_exist():
         raise AssertionError("a missing jar should raise an error")
 
 
+def test_without_a_cql_directory_the_tool_says_what_to_do():
+    cql_on_omop.CQL_DIRECTORY = None
+    expect_error(cql_on_omop.retrieve_qi_usage)
+    cql_on_omop.configure("/somewhere/cql")
+    assert cql_on_omop.configured_cql_directory() == Path("/somewhere/cql")
+    assert cql_on_omop.configured_cql_directory("/other") == Path("/other")
+    cql_on_omop.CQL_DIRECTORY = None
+
+
 if __name__ == "__main__":
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
     for test in tests:

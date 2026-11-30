@@ -1,5 +1,7 @@
 import typer
 from pathlib import Path
+from typing import Optional
+import cql
 import data_dictionary
 import provenance
 import terminology_from_data_dictionary
@@ -15,8 +17,11 @@ def main(data_dictionary_repository: str = typer.Option(data_dictionary.DEFAULT_
                                                         help="Git URL of the data dictionary repository"),
          data_dictionary_branch: str = typer.Option(data_dictionary.DEFAULT_BRANCH,
                                                     envvar="INDICATE_DATA_DICTIONARY_BRANCH",
-                                                    help="Branch of the data dictionary repository")):
+                                                    help="Branch of the data dictionary repository"),
+         cql_directory: Optional[Path] = typer.Option(None, envvar="INDICATE_CQL_DIRECTORY",
+                                                      help="Directory with the CQL libraries (the cql folder of cql-indicate-qi)")):
     data_dictionary.configure(data_dictionary_repository, data_dictionary_branch)
+    cql.configure(cql_directory)
 
 
 @app.command()
@@ -58,7 +63,7 @@ def project_concept_sets(project_id: int = 5):
 @app.command()
 def generate_concept_set_list(output_file: Path,
                               project_id: int = 5,
-                              cql_directory: Path = typer.Option("../cql", help="Directory with the CQL libraries; cql-on-omop finds out which QI uses a concept"),
+                              cql_directory: Optional[Path] = typer.Option(None, help="Directory with the CQL libraries; cql-on-omop finds out which QI uses a concept. Default: --cql-directory of the tool"),
                               jar: Path = typer.Option("cql-on-omop.jar", help="cql-on-omop 1.1.16 or newer")):
     terminology_from_data_dictionary.generate_concept_set_list(output_file, project_id, cql_directory, jar)
 

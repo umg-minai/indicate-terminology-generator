@@ -329,7 +329,7 @@ def print_project_concept_sets(project_id):
     print("Groups: " + ", ".join(f"{name} ({count})" for name, count in groups.items()))
 
 
-def generate_concept_set_list(output_file, project_id=5, cql_directory="../cql", jar=cql_on_omop.JAR_FILENAME):
+def generate_concept_set_list(output_file, project_id=5, cql_directory=None, jar=cql_on_omop.JAR_FILENAME):
     """Write the concept sets of a project, with the rules from config.yaml applied, to a yaml file."""
     with open(CONFIG_FILE) as file:
         configuration = Configuration.model_validate(yaml.safe_load(file))
