@@ -1,13 +1,18 @@
 """Information about how a generated file was made (tool version, date, data dictionary)."""
 
 import datetime
+import hashlib
 import pathlib
 import subprocess
+
+import yaml
 
 import data_dictionary
 
 
 TOOLS_DIRECTORY = pathlib.Path(__file__).parent
+# Written next to the generated CQL libraries: how they were made and the hash of each of them
+MANIFEST_FILE = "generated.yaml"
 
 
 def _git(directory, *args):
@@ -34,16 +39,31 @@ def generation_info():
                                 "commit_date": _git(directory, "log", "-1", "--format=%cI", commit) or "unknown"}}
 
 
-def generation_stamp():
-    """Lines that say how a generated file was made (for the comment at the top of a CQL file)."""
-    info = generation_info()
-    dictionary = info["data_dictionary"]
-    tool = info["tool_version"] or "unknown (not a git checkout)"
-    if info["tool_uncommitted_changes"]:
-        tool += " (with uncommitted changes)"
-    return [f"Tool version:     {tool}",
-            f"Generated on:     {info['generated_on'].isoformat()}",
-            f"Data dictionary:  {dictionary['repository']}",
-            f"  branch:         {dictionary['branch']}",
-            f"  commit:         {dictionary['commit']}",
-            f"  commit date:    {dictionary['commit_date']}"]
+def file_hash(path):
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
+def write_manifest(directory, files, **generated):
+    """Write generated.yaml into the directory of the generated files.
+
+    ``files`` maps the name of every file of this run to what is known about it; its hash is added here.
+    So a file whose hash still matches is exactly what this tool version wrote."""
+    directory = pathlib.Path(directory)
+    document = {"generated": {**generated, **generation_info()},
+                "files": {name: {**details, "sha256": file_hash(directory / name)}
+                          for name, details in sorted(files.items())}}
+    (directory / MANIFEST_FILE).write_text("# Generated file, do not edit.\n"
+                                           + yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=200))
+
+
+def check_manifest(directory):
+    """Compare the generated files with generated.yaml. Returns the number of files and what does not match."""
+    directory = pathlib.Path(directory)
+    files = yaml.safe_load((directory / MANIFEST_FILE).read_text())["files"]
+    problems = []
+    for name, details in files.items():
+        if not (directory / name).exists():
+            problems.append(f"{name} is missing")
+        elif file_hash(directory / name) != details["sha256"]:
+            problems.append(f"{name} is not as it was generated")
+    return len(files), problems

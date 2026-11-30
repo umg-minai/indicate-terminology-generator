@@ -3,7 +3,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-from provenance import generation_stamp
+from provenance import MANIFEST_FILE
 from terminology_from_data_dictionary.model import Output
 
 
@@ -39,14 +39,16 @@ def write_cql_library_to_file(output: Output, filename, library_name, concept_de
     for concept_set in concept_sets_sorted:
         concept_set_name = concept_set.name
         concept_set_size = len(concept_set.expression)
+        concept_set_version = concept_set.concept_set.get("version")
         concept_set_modification_date = concept_set.concept_set.get("modifiedDate")
-        concept_sets_comments += f"// * {concept_set_name} ({concept_set_size} direct entries) [modified {concept_set_modification_date}]\n"
+        concept_sets_comments += (f"// * {concept_set_name}, version {concept_set_version} "
+                                  f"({concept_set_size} direct entries) [modified {concept_set_modification_date}]\n")
 
-    stamp = "".join(f"// {line}\n" for line in generation_stamp())
     extra_include = "include OMOPFunctions\n" if concepts_define else ""
     with open(filename, 'w') as file:
-        file.write(f"""// This file has been generated automatically
-{stamp}//
+        file.write(f"""// This file has been generated automatically.
+// {MANIFEST_FILE} says by which tool version and from which data dictionary commit.
+//
 {concept_sets_comments}
 // Do not edit
 
@@ -81,6 +83,7 @@ def write_cql_library(output: Output, cql_directory: Path, library_name: str, co
                       concepts_define=None):
     filename = cql_directory /  f"{library_name}.cql"
     write_cql_library_to_file(output, filename, library_name, concept_definition_name, concepts_define)
+    return filename
 
 
 # Symbols that are spelled out in a library name, for example "Driving Pressure (ΔP)" becomes "DrivingPressureDeltaP"

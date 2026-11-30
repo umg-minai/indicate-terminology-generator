@@ -1,6 +1,7 @@
 import typer
 from pathlib import Path
 import data_dictionary
+import provenance
 import terminology_from_data_dictionary
 import synchronize_terminology
 import update_project as update_project_implementation
@@ -21,6 +22,17 @@ def main(data_dictionary_repository: str = typer.Option(data_dictionary.DEFAULT_
 @app.command()
 def generate_cql(output_directory: Path):
     terminology_from_data_dictionary.generate_cql(output_directory)
+
+
+@app.command()
+def check_generated(directory: Path):
+    """Check that the generated CQL libraries are as generate-cql wrote them (hashes in generated.yaml)."""
+    count, problems = provenance.check_manifest(directory)
+    for problem in problems:
+        print(problem)
+    if problems:
+        raise typer.Exit(1)
+    print(f"{count} generated files are as they were generated")
 
 
 @app.command()

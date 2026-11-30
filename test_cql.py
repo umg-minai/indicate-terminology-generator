@@ -78,7 +78,6 @@ def test_a_misspelled_setting_of_a_concept_is_an_error():
 
 
 def _library_text(concepts_define):
-    cql.generation_stamp = lambda: ["stamp"]
     output = Output([], [ConceptOutput(None, 1, "insulin a", False, vocabulary="RxNorm"),
                          ConceptOutput(None, 2, "insulin b", False, vocabulary="RxNorm")],
                     "url", "commit")
@@ -99,8 +98,13 @@ def test_a_library_has_no_such_definition_unless_asked_for():
     assert "OMOPFunctions" not in text and "\ndefine " not in text
 
 
+def test_a_library_names_generated_yaml_instead_of_the_tool_version_and_the_date():
+    text = _library_text(None)
+    assert "generated.yaml" in text and "Tool version" not in text and "Generated on" not in text
+    assert text == _library_text(None)  # nothing in a library changes from run to run
+
+
 def _code_names(concepts):
-    cql.generation_stamp = lambda: ["stamp"]
     with tempfile.TemporaryDirectory() as directory:
         cql.write_cql_library(Output([], concepts, "url", "commit"), Path(directory), "Test", "Test")
         text = (Path(directory) / "Test.cql").read_text()
@@ -128,7 +132,6 @@ def test_a_code_needs_a_vocabulary():
 
 
 def test_a_double_quote_in_a_name_is_escaped():
-    cql.generation_stamp = lambda: ["stamp"]
     concepts = [ConceptOutput(None, 1, 'Wipes 5" wide', False, vocabulary="RxNorm")]
     with tempfile.TemporaryDirectory() as directory:
         cql.write_cql_library(Output([], concepts, "url", "commit"), Path(directory), "Test", 'A "new" set')

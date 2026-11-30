@@ -12,7 +12,7 @@ from terminology_from_data_dictionary.cql import write_cql_library, cql_library_
 from terminology_from_data_dictionary.markdown import update_markdown_files, concept_sort_key
 from terminology_from_data_dictionary.project import load_project_concept_sets
 import cql as cql_on_omop
-from provenance import generation_info
+from provenance import generation_info, write_manifest
 from utilities import format_concept_for_terminal
 
 
@@ -271,8 +271,13 @@ def generate_cql(output_directory, project_id=5):
 
     # every library is named by cql_library_name; two concept sets must not give the same name
     check_cql_library_names([name for name, _, _, _ in libraries])
+    files = {}
     for name, definition, output, concepts_define in libraries:
-        write_cql_library(output, output_directory, cql_library_name(name), definition, concepts_define)
+        filename = write_cql_library(output, output_directory, cql_library_name(name), definition, concepts_define)
+        files[filename.name] = {"concept_sets": [{"concept_set_id": info.concept_set_id,
+                                                  "version": info.concept_set.get("version")}
+                                                 for info in sorted(output.concept_sets, key=lambda info: info.concept_set_id)]}
+    write_manifest(output_directory, files, project_id=project_id)
 
 
 def generate_markdown(output_directory):
