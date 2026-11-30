@@ -316,7 +316,7 @@ def generate_markdown(output_directory):
 def print_project_concept_sets(project_id):
     concept_sets, repository_url, commit = load_concept_sets()
     resolved_concept_sets, _, _ = load_resolved_concept_sets()
-    entries = load_project_concept_sets(project_id, concept_sets, resolved_concept_sets)
+    entries = load_project_concept_sets(project_id, concept_sets, resolved_concept_sets, older_versions=True)
     print(f"Project {project_id}: {len(entries)} concept sets (data dictionary commit {commit[:7]})")
     for entry in entries:
         info = entry.info

@@ -30,14 +30,17 @@ def read_json_at_commit(path: str, commit: str):
 
 def load_project_concept_sets(project_id: int,
                               concept_sets: Dict[int, Dict],
-                              resolved_concept_sets: Dict[int, Dict]) -> List[ProjectConceptSet]:
+                              resolved_concept_sets: Dict[int, Dict],
+                              older_versions: bool = False) -> List[ProjectConceptSet]:
     """Return the concept sets listed in the project, each in the version pinned there.
 
-    If the pinned version is the current one, the current files are used. Otherwise the
-    concept set is read from the data dictionary commit that belongs to the pinned version."""
+    A pinned version that is not the current one is an error: the generators do not use such a version
+    everywhere yet (markdown tables and category libraries take the current one). With older_versions
+    the concept set is read from the data dictionary commit of the pinned version instead."""
     project = load_project(project_id)
     versions = None
     result = []
+    not_current = []
     for group in project["groups"]:
         for entry in group["conceptSets"]:
             concept_set_id, version = entry["id"], entry["version"]
@@ -48,6 +51,10 @@ def load_project_concept_sets(project_id: int,
             if current.get("version") == version:
                 info = ConceptSetInfo(current, resolved_concept_sets[concept_set_id])
                 from_history = False
+            elif not older_versions:
+                not_current.append(f"{concept_set_id} '{current.get('name')}' (pinned {version}, "
+                                   f"current {current.get('version')})")
+                continue
             else:
                 if versions is None:
                     versions = load_concept_set_versions()
@@ -63,4 +70,8 @@ def load_project_concept_sets(project_id: int,
                 info = ConceptSetInfo(concept_set, resolved)
                 from_history = True
             result.append(ProjectConceptSet(group["id"], version, info, from_history))
+    if not_current:
+        raise RuntimeError(f"Project {project_id} pins concept sets in a version that is not the current one: "
+                           + ", ".join(not_current) + ". Older versions cannot be used yet. "
+                           "Update the versions in the project file of the data dictionary.")
     return result
