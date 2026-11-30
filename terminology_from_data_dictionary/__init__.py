@@ -241,8 +241,9 @@ def generate_cql(output_directory, project_id=5):
         if name not in project_names:
             raise RuntimeError(f"config.yaml has an entry for '{name}', which is not a concept set of project {project_id}")
 
-    def definition_name(name, explicit=None):
-        return explicit or " ".join(re.split("(?<=[a-z])(?=[A-Z])", name))
+    def definition_name(label, explicit=None):
+        """The concept of a category library is named by its label in words: InsulinDrugs gives "Insulin Drugs"."""
+        return explicit or " ".join(re.split("(?<=[a-z])(?=[A-Z])", label))
 
     libraries = []  # library name, name of the concept in the library, output, definition of the concepts
     for output, mapping in zip(outputs, configuration.mappings):
@@ -257,7 +258,8 @@ def generate_cql(output_directory, project_id=5):
         else:
             output = compute_output(context, [entry.info], mapping.include, mapping.exclude,
                                     mapping.priorities, mapping.only)
-        libraries.append((entry.info.name, definition_name(entry.info.name, mapping.cql_definition if mapping else None),
+        # the concept has the name of the concept set, unchanged
+        libraries.append((entry.info.name, (mapping.cql_definition if mapping else None) or entry.info.name,
                           output, None))
     # Concept sets that are defined in config.yaml and are not in the data dictionary
     for additional in configuration.additional_concept_sets:
@@ -397,6 +399,9 @@ def generate_concept_set_list(output_file, project_id=5, cql_directory="../cql",
             resolved = resolved_concept_sets.get(info.concept_set_id)
             if resolved:
                 ids |= {concept["conceptId"] for concept in resolved["resolvedConcepts"]}
+        # a CQL library can name a classification concept of the expression, which the list leaves out
+        ids |= {item["concept"]["conceptId"] for item in info.expression
+                if item["concept"].get("standardConcept") == "C" and not item.get("isExcluded")}
         result.append({"name": info.name,
                        "concept_set_id": info.concept_set_id,
                        "version": entry.version,

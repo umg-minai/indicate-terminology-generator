@@ -24,6 +24,11 @@ def unique_code_names(concepts):
             for name, concept in zip(names, concepts)]
 
 
+def quoted(name: str) -> str:
+    """A name as a quoted CQL identifier. A backslash or double quote in the name is escaped."""
+    return '"' + name.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def write_cql_library_to_file(output: Output, filename, library_name, concept_definition_name,
                               concepts_define=None):
     """Writes drug concepts to a CQL file."""
@@ -45,30 +50,30 @@ def write_cql_library_to_file(output: Output, filename, library_name, concept_de
 {concept_sets_comments}
 // Do not edit
 
-library "{library_name}"
+library {quoted(library_name)}
 
 {extra_include}include IndicateQiElements called E
 
 """)
         # Write individual codes
         sorted_concepts = sorted(output.concepts, key=lambda x: (x.name.lower(), x.concept_id))
-        names = unique_code_names(sorted_concepts)
+        names = [quoted(name) for name in unique_code_names(sorted_concepts)]
         max_length = max(len(name) for name in names)
         for concept_output, name in zip(sorted_concepts, names):
-            padded_name = f'"{name}":' + ' ' * (max_length - len(name))
+            padded_name = f'{name}:' + ' ' * (max_length - len(name))
             system = 'E."OMOPSV Hierarchy"' if concept_output.descendants else 'E.OMOPSV'
             file.write(f"code {padded_name} '{concept_output.concept_id}' from {system}\n")
         # Write concept
-        concept_lines = ',\n  '.join(f'"{name}"' for name in names)
+        concept_lines = ',\n  '.join(names)
         file.write(f"""
-concept "{concept_definition_name}": {{
+concept {quoted(concept_definition_name)}: {{
   {concept_lines}
 }}
 """)
         if concepts_define:
             file.write(f"""
-define "{concepts_define}":
-  ("{concept_definition_name}".codes) c return all OMOPFunctions.ToOMOPConcept(c)
+define {quoted(concepts_define)}:
+  ({quoted(concept_definition_name)}.codes) c return all OMOPFunctions.ToOMOPConcept(c)
 """)
 
 
@@ -81,18 +86,6 @@ def write_cql_library(output: Output, cql_directory: Path, library_name: str, co
 # Symbols that are spelled out in a library name, for example "Driving Pressure (ΔP)" becomes "DrivingPressureDeltaP"
 SYMBOL_NAMES = {"Δ": "Delta", "δ": "Delta", "α": "Alpha", "β": "Beta", "γ": "Gamma", "µ": "Micro", "μ": "Micro"}
 
-_NUMBER_UNITS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven",
-                 "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"]
-_NUMBER_TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"]
-
-
-def _number_words(number: int):
-    if number < 20:
-        return _NUMBER_UNITS[number]
-    if number < 100:
-        return _NUMBER_TENS[number // 10] + (_NUMBER_UNITS[number % 10] if number % 10 else "")
-    return None
-
 
 def cql_library_name(concept_set_name: str) -> str:
     """Turn a concept set name into a name for a CQL library and its file.
@@ -100,8 +93,8 @@ def cql_library_name(concept_set_name: str) -> str:
     Everything that is not a letter or a digit (spaces, commas, brackets, ...) is removed and every
     word starts with a capital letter, for example "Glucose in blood" becomes "GlucoseInBlood".
     Symbols such as "Δ" are spelled out ("Delta") and accents are dropped. Any other letter that is not
-    ASCII is an error, so that the name has to be chosen explicitly. A library name must not start
-    with a digit, so a leading number is spelled out: "4 A's Test" becomes "FourAsTest"."""
+    ASCII is an error, so that the name has to be chosen explicitly. Digits stay as they are: "4 A's Test"
+    becomes "4AsTest". Such a library is included with its name in quotes: include "4AsTest"."""
     text = "".join(SYMBOL_NAMES.get(character, character) for character in concept_set_name)
     text = unicodedata.normalize("NFKD", text)
     text = "".join(character for character in text if not unicodedata.combining(character))
@@ -114,22 +107,18 @@ def cql_library_name(concept_set_name: str) -> str:
     name = "".join(word[0].upper() + word[1:] for word in words)
     if not name:
         raise RuntimeError(f"Cannot make a CQL library name from the concept set name '{concept_set_name}'")
-    leading_number = re.match(r"\d+", name)
-    if leading_number:
-        spelled = _number_words(int(leading_number.group()))
-        if spelled is None:
-            raise RuntimeError(f"The concept set name '{concept_set_name}' starts with a number that is too large "
-                               "to be spelled out")
-        name = spelled + name[leading_number.end():]
     return name
 
 
 def check_cql_library_names(concept_set_names):
-    """Return a dict from library name to concept set name. Raise an error if two concept sets would get the same library name."""
+    """Return a dict from library name to concept set name. Raise an error if two concept sets would get the
+    same library name, also if they have the same name: the second library would overwrite the first."""
     names = dict()
     for concept_set_name in concept_set_names:
         library_name = cql_library_name(concept_set_name)
-        if library_name in names and names[library_name] != concept_set_name:
+        if names.get(library_name) == concept_set_name:
+            raise RuntimeError(f"The name '{concept_set_name}' is used twice, so two CQL libraries would be named {library_name}")
+        if library_name in names:
             raise RuntimeError(f"The concept sets '{names[library_name]}' and '{concept_set_name}' both give the CQL library name {library_name}")
         names[library_name] = concept_set_name
     return names

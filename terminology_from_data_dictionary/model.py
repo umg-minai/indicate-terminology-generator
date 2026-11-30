@@ -8,6 +8,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 # Configuration
 
 class OMOPConceptReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     concept_id: int
     name: str
     # only needed for concepts that are in no concept set (no domain known)
@@ -20,6 +21,7 @@ class OMOPConceptReference(BaseModel):
 
 class PriorityEntry(BaseModel):
     """Settings of one concept of a concept set."""
+    model_config = ConfigDict(extra="forbid")  # a misspelled setting is an error, not ignored
     concept_id: int
     name: str
     priority: Optional[int] = None

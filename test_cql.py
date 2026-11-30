@@ -26,12 +26,12 @@ def test_names_are_made_of_the_words():
     assert cql_library_name("Insulin, Regular, Human") == "InsulinRegularHuman"
 
 
-def test_a_name_never_starts_with_a_digit():
+def test_digits_stay_as_they_are():
+    # a name can start with a digit: such a library is included with its name in quotes
     assert (cql_library_name("3-minute Diagnostic Interview for CAM-defined Delirium (3D-CAM)")
-            == "ThreeMinuteDiagnosticInterviewForCAMDefinedDelirium3DCAM")
-    assert cql_library_name("4 A\'s Test for Delirium Screening") == "FourAsTestForDeliriumScreening"
-    assert cql_library_name("12-lead ECG") == "TwelveLeadECG"
-    expect_error(cql_library_name, "1000 things")
+            == "3MinuteDiagnosticInterviewForCAMDefinedDelirium3DCAM")
+    assert cql_library_name("4 A\'s Test for Delirium Screening") == "4AsTestForDeliriumScreening"
+    assert cql_library_name("12-lead ECG") == "12LeadECG"
 
 
 def test_symbols_and_accents():
@@ -48,6 +48,8 @@ def test_two_concept_sets_must_not_give_the_same_name():
     assert check_cql_library_names(["Glucose in blood", "Body height"]) == {
         "GlucoseInBlood": "Glucose in blood", "BodyHeight": "Body height"}
     expect_error(check_cql_library_names, ["Insulin, Regular", "Insulin Regular"])
+    # the same name twice would write the same file twice
+    expect_error(check_cql_library_names, ["Insulin Ingredients", "Insulin Ingredients"])
 
 
 def test_an_entry_has_a_cql_library_unless_it_says_otherwise():
@@ -63,6 +65,16 @@ def test_an_entry_can_say_that_its_concept_set_is_not_used():
     except ValueError:
         return
     raise AssertionError("used: false with exclude should raise an error")
+
+
+def test_a_misspelled_setting_of_a_concept_is_an_error():
+    for settings in ({"concepts": [{"concept_id": 1, "name": "a", "priorty": 2}]},
+                     {"exclude": [{"concept_id": 1, "name": "a", "vocabulry": "LOINC"}]}):
+        try:
+            ConceptSetMapping(name="Body height", **settings)
+        except ValueError:
+            continue
+        raise AssertionError(f"{settings} should raise an error")
 
 
 def _library_text(concepts_define):
@@ -113,6 +125,16 @@ def test_the_concept_id_is_added_if_the_vocabulary_does_not_tell_them_apart():
 
 def test_a_code_needs_a_vocabulary():
     expect_error(_code_names, [ConceptOutput(None, 3, "Flow", False)])
+
+
+def test_a_double_quote_in_a_name_is_escaped():
+    cql.generation_stamp = lambda: ["stamp"]
+    concepts = [ConceptOutput(None, 1, 'Wipes 5" wide', False, vocabulary="RxNorm")]
+    with tempfile.TemporaryDirectory() as directory:
+        cql.write_cql_library(Output([], concepts, "url", "commit"), Path(directory), "Test", 'A "new" set')
+        text = (Path(directory) / "Test.cql").read_text()
+    assert 'code "Wipes 5\\" wide (RxNorm)": \'1\' from E.OMOPSV\n' in text
+    assert 'concept "A \\"new\\" set": {\n  "Wipes 5\\" wide (RxNorm)"\n}' in text
 
 
 if __name__ == "__main__":
