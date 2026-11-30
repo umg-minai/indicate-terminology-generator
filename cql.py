@@ -7,6 +7,26 @@ from pathlib import Path
 
 JAR_FILENAME = 'cql-on-omop.jar'
 
+# The directory with the CQL libraries (the cql folder of cql-indicate-qi). Set with --cql-directory or
+# the environment variable INDICATE_CQL_DIRECTORY, see main.py.
+CQL_DIRECTORY = None
+
+
+def configure(cql_directory=None):
+    """Select the directory with the CQL libraries."""
+    global CQL_DIRECTORY
+    if cql_directory:
+        CQL_DIRECTORY = Path(cql_directory)
+
+
+def configured_cql_directory(explicit=None):
+    """The directory with the CQL libraries: the given one, or the one that was configured."""
+    directory = explicit or CQL_DIRECTORY
+    if directory is None:
+        raise RuntimeError("Tell where the CQL libraries are: use --cql-directory or set INDICATE_CQL_DIRECTORY, "
+                           "for example ../cql-indicate-qi/cql")
+    return Path(directory)
+
 
 DATABASE_PORT     = 9432
 DATABASE_NAME     = 'omop_cdm'
@@ -27,7 +47,7 @@ def retrieve_used_concepts(timeout=60):
                                   '--password', DATABASE_PASSWORD,
                                   '-d',         DATABASE_NAME,
                                   '--schema',   DATABASE_SCHEMA,
-                                  '-I', '../cql/',
+                                  '-I', f"{configured_cql_directory()}/",
                                   'Main'],
                                   capture_output=True,
                                   text=True,
@@ -54,12 +74,13 @@ def qi_libraries(cql_directory):
                   if not path.stem.endswith("Test"))
 
 
-def retrieve_qi_usage(cql_directory="../cql", jar=JAR_FILENAME, timeout=300):
+def retrieve_qi_usage(cql_directory=None, jar=JAR_FILENAME, timeout=300):
     """Run cql-on-omop on the QI libraries (without a database).
 
     Because the QI libraries are named on the command line, cql-on-omop knows that they are the QI
     libraries: usingLibraries of every concept names the QI libraries that use it. Needs cql-on-omop
     1.1.16 or newer."""
+    cql_directory = configured_cql_directory(cql_directory)
     libraries = qi_libraries(cql_directory)
     if not libraries:
         raise RuntimeError(f"No QI libraries (IndicateQi01...) found in {cql_directory}")
