@@ -225,9 +225,16 @@ def prepare():
     return configuration, outputs
 
 
+def category_members(configuration, outputs):
+    """The names of the concept sets that a category library (InsulinDrugs, ...) contains."""
+    return {info.name for output, mapping in zip(outputs, configuration.mappings)
+            if isinstance(mapping, CategoryMapping) for info in output.concept_sets}
+
+
 def generate_cql(output_directory, project_id=5):
     """Write a CQL library for every concept set of a project, unless config.yaml says cql: false or used: false for it.
-    Also for every category in config.yaml and for every additional concept set."""
+    Also for every category in config.yaml and for every additional concept set. The concept sets of a category
+    are in the library of the category, so they get no library of their own."""
     configuration, outputs = prepare()
     concept_sets, repository_url, commit = load_concept_sets()
     resolved_concept_sets, _, _ = load_resolved_concept_sets()
@@ -249,7 +256,10 @@ def generate_cql(output_directory, project_id=5):
     for output, mapping in zip(outputs, configuration.mappings):
         if isinstance(mapping, CategoryMapping):
             libraries.append((mapping.name, definition_name(mapping.name, mapping.cql_definition), output, None))
+    in_categories = category_members(configuration, outputs)
     for entry in entries:
+        if entry.info.name in in_categories:
+            continue
         mapping = config_mappings.get(entry.info.name)
         if mapping is not None and not (mapping.cql and mapping.used):
             continue

@@ -5,11 +5,12 @@ Run from the tools directory: python3 test_cql.py (or with pytest).
 
 import re
 import tempfile
+from types import SimpleNamespace
 from pathlib import Path
 
-from terminology_from_data_dictionary import cql
+from terminology_from_data_dictionary import category_members, cql
 from terminology_from_data_dictionary.cql import check_cql_library_names, cql_library_name
-from terminology_from_data_dictionary.model import ConceptOutput, ConceptSetMapping, Output
+from terminology_from_data_dictionary.model import CategoryMapping, ConceptOutput, ConceptSetMapping, Output
 
 
 def expect_error(function, *arguments):
@@ -138,6 +139,14 @@ def test_a_double_quote_in_a_name_is_escaped():
         text = (Path(directory) / "Test.cql").read_text()
     assert 'code "Wipes 5\\" wide (RxNorm)": \'1\' from E.OMOPSV\n' in text
     assert 'concept "A \\"new\\" set": {\n  "Wipes 5\\" wide (RxNorm)"\n}' in text
+
+
+def test_the_concept_sets_of_a_category_are_found():
+    mappings = [CategoryMapping(name="AnticoagulationDrugs", category="Medications", subcategory="Anticoagulants"),
+                ConceptSetMapping(name="Body height")]
+    outputs = [Output([SimpleNamespace(name="Lepirudin"), SimpleNamespace(name="Apixaban")], [], "url", "commit"),
+               Output([SimpleNamespace(name="Body height")], [], "url", "commit")]
+    assert category_members(SimpleNamespace(mappings=mappings), outputs) == {"Lepirudin", "Apixaban"}
 
 
 if __name__ == "__main__":
