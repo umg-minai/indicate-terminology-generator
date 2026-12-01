@@ -44,7 +44,11 @@ def write_cql_library_to_file(output: Output, filename, library_name, concept_de
         concept_sets_comments += (f"// * {concept_set_name}, version {concept_set_version} "
                                   f"({concept_set_size} direct entries) [modified {concept_set_modification_date}]\n")
 
-    extra_include = "include OMOPFunctions\n" if concepts_define else ""
+    prioritized = [concept for concept in output.concepts if concept.priority is not None]
+    # the priority function needs the model (OMOP.Concept) and OMOPHelpers (convert to System.Code)
+    using_line = "using OMOP version 'v5.4'\n\n" if prioritized else ""
+    extra_include = (("include OMOPFunctions\n" if concepts_define else "")
+                     + ("include OMOPHelpers\n" if prioritized else ""))
     with open(filename, 'w') as file:
         file.write(f"""// This file has been generated automatically.
 // {MANIFEST_FILE} says by which tool version and from which data dictionary commit.
@@ -54,7 +58,7 @@ def write_cql_library_to_file(output: Output, filename, library_name, concept_de
 
 library {quoted(library_name)}
 
-{extra_include}include IndicateQiElements called E
+{using_line}{extra_include}include IndicateQiElements called E
 
 """)
         # Write individual codes
@@ -76,6 +80,23 @@ concept {quoted(concept_definition_name)}: {{
             file.write(f"""
 define {quoted(concepts_define)}:
   ({quoted(concept_definition_name)}.codes) c return all OMOPFunctions.ToOMOPConcept(c)
+""")
+        if prioritized:
+            name_of = {concept.concept_id: name for concept, name in zip(sorted_concepts, names)}
+            cases = [(name_of[concept.concept_id], concept.priority)
+                     for concept in sorted(prioritized, key=lambda concept: (concept.priority, concept.concept_id))]
+            width = max(len(name) for name, _ in cases)
+            case_lines = "\n".join(f"               when {name.ljust(width)} then {priority}" for name, priority in cases)
+            file.write(f"""
+define function {quoted(concept_definition_name + " Priority")}(omopConcept OMOP.Concept):
+  // Preference order of the concepts, from config.yaml: a concept with a lower number is preferred
+  // over a concept with a higher number. Other concepts have no priority (null).
+  (1) _
+    let systemCode: convert omopConcept to System.Code
+      return case systemCode
+{case_lines}
+               else {" " * width}      null
+             end
 """)
 
 
