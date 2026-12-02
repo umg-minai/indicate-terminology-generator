@@ -170,7 +170,7 @@ mappings:
 # Concepts that are in no concept set of the data dictionary (yet).
 # The names are the groups of the harmonizer's omop-concepts.csv.
   # One concept for the QIs, two concept sets in the data dictionary
-  - name: "PEEP"
+  - name: "PEEP Concept"
     join:
       - "Total Positive End-Expiratory Pressure (Total PEEP)"
       - "Applied Positive End-Expiratory Pressure (PEEP)"
