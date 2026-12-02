@@ -223,7 +223,7 @@ def join_output(context: Context, join: JoinMapping, config_mappings):
 CONFIG_FILE = pathlib.Path(__file__).parent / 'config.yaml'
 
 
-def prepare():
+def load_configuration_and_concept_sets():
     with open(CONFIG_FILE) as file:
         data = yaml.safe_load(file)
         configuration = Configuration.model_validate(data)
@@ -233,6 +233,20 @@ def prepare():
     assert repository_url == repository_url2
     assert commit == commit2
     context = Context(concept_sets, resolved_concept_sets, repository_url, commit)
+    return configuration, context
+
+
+def category_members(configuration, outputs):
+    """The names of the concept sets that a category library (InsulinDrugs, ...) contains."""
+    return {info.name for output, mapping in zip(outputs, configuration.mappings)
+            if isinstance(mapping, CategoryMapping) for info in output.concept_sets}
+
+
+def generate_cql(output_directory, project_id=5):
+    """Write a CQL library for every concept set of a project, unless config.yaml says cql: false or used: false for it.
+    Also for every category in config.yaml and for every additional concept set. The concept sets of a category
+    are in the library of the category, so they get no library of their own."""
+    configuration, context = load_configuration_and_concept_sets()
 
     outputs = []
     config_mappings = {mapping.name: mapping for mapping in configuration.mappings}
@@ -253,29 +267,11 @@ def prepare():
                 raise RuntimeError("Unreachable")
         outputs.append(compute_output(context, generation_requests, mapping.include, mapping.exclude, priorities, only))
 
-    return configuration, outputs
-
-
-def category_members(configuration, outputs):
-    """The names of the concept sets that a category library (InsulinDrugs, ...) contains."""
-    return {info.name for output, mapping in zip(outputs, configuration.mappings)
-            if isinstance(mapping, CategoryMapping) for info in output.concept_sets}
-
-
-def generate_cql(output_directory, project_id=5):
-    """Write a CQL library for every concept set of a project, unless config.yaml says cql: false or used: false for it.
-    Also for every category in config.yaml and for every additional concept set. The concept sets of a category
-    are in the library of the category, so they get no library of their own."""
-    configuration, outputs = prepare()
-    concept_sets, repository_url, commit = load_concept_sets()
-    resolved_concept_sets, _, _ = load_resolved_concept_sets()
-    context = Context(concept_sets, resolved_concept_sets, repository_url, commit)
-    entries = load_project_concept_sets(project_id, concept_sets, resolved_concept_sets)
-
-    config_mappings = {mapping.name: mapping for mapping in configuration.mappings
-                       if isinstance(mapping, ConceptSetMapping)}
+    entries = load_project_concept_sets(project_id, context.concept_sets, context.resolved_concept_sets)
+    concept_set_mappings = {mapping.name: mapping for mapping in configuration.mappings
+                            if isinstance(mapping, ConceptSetMapping)}
     project_names = {entry.info.name for entry in entries}
-    for name in config_mappings:
+    for name in concept_set_mappings:
         if name not in project_names:
             raise RuntimeError(f"config.yaml has an entry for '{name}', which is not a concept set of project {project_id}")
 
@@ -297,7 +293,7 @@ def generate_cql(output_directory, project_id=5):
     for entry in entries:
         if entry.info.name in in_categories or entry.info.name in join_members:
             continue
-        mapping = config_mappings.get(entry.info.name)
+        mapping = concept_set_mappings.get(entry.info.name)
         if mapping is not None and not (mapping.cql and mapping.used):
             continue
         if mapping is None:
@@ -313,7 +309,9 @@ def generate_cql(output_directory, project_id=5):
         concepts = [ConceptOutput(None, concept.concept_id, concept.name, concept.descendants,
                                   concept.vocabulary or context.concept_details.get(concept.concept_id, ("", ""))[0])
                     for concept in additional.concepts]
-        libraries.append((additional.name, additional.name, Output([], concepts, repository_url, commit),
+        libraries.append((additional.name,
+                          additional.name,
+                          Output([], concepts, context.repository_url, context.commit),
                           additional.concepts_define))
 
     # every library is named by cql_library_name; two concept sets must not give the same name
@@ -328,15 +326,7 @@ def generate_cql(output_directory, project_id=5):
 
 
 def generate_markdown(output_directory):
-    with open(CONFIG_FILE) as file:
-        data = yaml.safe_load(file)
-        configuration = Configuration.model_validate(data)
-
-    concept_sets, repository_url, commit = load_concept_sets()
-    resolved_concept_sets, repository_url2, commit2 = load_resolved_concept_sets()
-    assert repository_url == repository_url2
-    assert commit == commit2
-    context = Context(concept_sets, resolved_concept_sets, repository_url, commit)
+    configuration, context = load_configuration_and_concept_sets()
 
     # Config entries are looked up by name: the data dictionary concept set name,
     # or the label of a category entry (e.g. "AnticoagulationDrugs").
