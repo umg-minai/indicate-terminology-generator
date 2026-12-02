@@ -67,6 +67,11 @@ class CategoryMapping(Mapping):
     subcategory: str
 
 
+class JoinMapping(Mapping):
+    """Several concept sets of the data dictionary that are one concept for the QIs."""
+    join: List[str] = Field(min_length=2)
+
+
 class AdditionalConceptSet(BaseModel):
     """A set of concepts that is not a concept set of the data dictionary."""
     model_config = ConfigDict(extra="forbid")
@@ -79,8 +84,30 @@ class AdditionalConceptSet(BaseModel):
 
 
 class Configuration(BaseModel):
-    mappings: List[ConceptSetMapping | CategoryMapping]
+    mappings: List[ConceptSetMapping | CategoryMapping | JoinMapping]
     additional_concept_sets: List[AdditionalConceptSet] = Field(default=[])
+
+    @model_validator(mode="after")
+    def check_joins(self):
+        by_name = {mapping.name: mapping for mapping in self.mappings}
+        seen = set()
+        for join in self.mappings:
+            if not isinstance(join, JoinMapping):
+                continue
+            if sum(1 for mapping in self.mappings if mapping.name == join.name) > 1:
+                raise ValueError(f"The name '{join.name}' of a join is used by another entry")
+            for member in join.join:
+                if member in seen:
+                    raise ValueError(f"Concept set '{member}' is in more than one join")
+                seen.add(member)
+                entry = by_name.get(member)
+                if isinstance(entry, (CategoryMapping, JoinMapping)):
+                    raise ValueError(f"Join '{join.name}': '{member}' must be a concept set")
+                if isinstance(entry, ConceptSetMapping) and not entry.used:
+                    raise ValueError(f"Join '{join.name}': '{member}' has used: false")
+                if isinstance(entry, ConceptSetMapping) and entry.only:
+                    raise ValueError(f"Join '{join.name}': '{member}' has 'only', which cannot be joined")
+        return self
 
 
 # Output

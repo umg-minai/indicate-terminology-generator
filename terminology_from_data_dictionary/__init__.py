@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 import yaml
 
 from data_dictionary import load_concept_sets, load_resolved_concept_sets
-from terminology_from_data_dictionary.model import Configuration, ConceptSetMapping, CategoryMapping, \
+from terminology_from_data_dictionary.model import Configuration, ConceptSetMapping, CategoryMapping, JoinMapping, \
     OMOPConceptReference, PriorityEntry, Output, ConceptOutput, ConceptSetInfo
 from terminology_from_data_dictionary.cql import write_cql_library, cql_library_name, check_cql_library_names
 from terminology_from_data_dictionary.markdown import update_markdown_files, concept_sort_key
@@ -193,6 +193,19 @@ def resolve_categories(context: Context, category, subcategory):
             if is_matching_concept_set(concept_set)]
 
 
+def join_output(context: Context, join: JoinMapping, config_mappings):
+    """One output for several concept sets: their concepts, excludes and priorities together."""
+    requests, include, exclude, priorities = [], list(join.include), list(join.exclude), []
+    for name in join.join:
+        requests.append(resolve_concept_set_name(context, name))
+        member = config_mappings.get(name)
+        if member is not None:
+            include += member.include
+            exclude += member.exclude
+            priorities += member.priorities
+    return compute_output(context, requests, include, exclude, priorities, [])
+
+
 CONFIG_FILE = pathlib.Path(__file__).parent / 'config.yaml'
 
 
@@ -208,10 +221,14 @@ def prepare():
     context = Context(concept_sets, resolved_concept_sets, repository_url, commit)
 
     outputs = []
+    config_mappings = {mapping.name: mapping for mapping in configuration.mappings}
     for mapping in configuration.mappings:
         priorities = []
         only = []
         match mapping:
+            case JoinMapping():
+                outputs.append(join_output(context, mapping, config_mappings))
+                continue
             case ConceptSetMapping():
                 generation_requests = [resolve_concept_set_name(context, mapping.name)]
                 priorities = mapping.priorities
@@ -248,17 +265,23 @@ def generate_cql(output_directory, project_id=5):
         if name not in project_names:
             raise RuntimeError(f"config.yaml has an entry for '{name}', which is not a concept set of project {project_id}")
 
+    join_members = {name for mapping in configuration.mappings if isinstance(mapping, JoinMapping)
+                    for name in mapping.join}
+    for name in join_members:
+        if name not in project_names:
+            raise RuntimeError(f"A join in config.yaml has '{name}', which is not a concept set of project {project_id}")
+
     def definition_name(label, explicit=None):
         """The concept of a category library is named by its label in words: InsulinDrugs gives "Insulin Drugs"."""
         return explicit or " ".join(re.split("(?<=[a-z])(?=[A-Z])", label))
 
     libraries = []  # library name, name of the concept in the library, output, definition of the concepts
     for output, mapping in zip(outputs, configuration.mappings):
-        if isinstance(mapping, CategoryMapping):
+        if isinstance(mapping, (CategoryMapping, JoinMapping)):
             libraries.append((mapping.name, definition_name(mapping.name, mapping.cql_definition), output, None))
     in_categories = category_members(configuration, outputs)
     for entry in entries:
-        if entry.info.name in in_categories:
+        if entry.info.name in in_categories or entry.info.name in join_members:
             continue
         mapping = config_mappings.get(entry.info.name)
         if mapping is not None and not (mapping.cql and mapping.used):
@@ -314,6 +337,8 @@ def generate_markdown(output_directory):
         if isinstance(mapping, CategoryMapping):
             generation_requests = resolve_categories(context, mapping.category, mapping.subcategory)
             return compute_output(context, generation_requests, mapping.include, mapping.exclude)
+        if isinstance(mapping, JoinMapping):
+            return join_output(context, mapping, config_mappings)
         if not mapping.used:
             raise RuntimeError(f"A markdown file injects the concept set '{name}', but config.yaml says used: false for it")
         generation_requests = [resolve_concept_set_name(context, name)]
