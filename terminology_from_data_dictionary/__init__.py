@@ -24,6 +24,7 @@ class Context:
     commit: str
     # concept_id -> (vocabulary, concept code); used for concepts added via "include"
     concept_details: Dict[int, tuple] = field(init=False, default_factory=dict)
+    concept_domains: Dict[int, str] = field(init=False, default_factory=dict)
 
     def __post_init__(self):
         for concept_set in self.concept_sets.values():
@@ -31,11 +32,18 @@ class Context:
                 concept = item.get("concept", {})
                 self.concept_details[concept.get("conceptId")] = (concept.get("vocabularyId", ""),
                                                                   concept.get("conceptCode", ""))
+                self.concept_domains[concept.get("conceptId")] = concept.get("domainId", "")
         for resolved in self.resolved_concept_sets.values():
             for concept in resolved.get("resolvedConcepts", []):
                 self.concept_details.setdefault(concept.get("conceptId"),
                                                 (concept.get("vocabularyId", ""),
                                                  concept.get("conceptCode", "")))
+                self.concept_domains.setdefault(concept.get("conceptId"), concept.get("domainId", ""))
+
+
+RECORD_DOMAINS = {"ConditionOccurrence": "Condition", "DeviceExposure": "Device", "DrugExposure": "Drug",
+                  "Measurement": "Measurement", "Observation": "Observation",
+                  "ProcedureOccurrence": "Procedure", "VisitOccurrence": "Visit"}
 
 
 def compute_output(context: Context,
@@ -157,6 +165,12 @@ def compute_output(context: Context,
         if len(members) < 2 or len(preferred) != 1:
             raise RuntimeError(f"Redundancy group '{group_name}' needs at least two concepts and exactly one preferred concept, "
                                f"found {len(members)} concepts and {len(preferred)} preferred")
+
+    # concepts that are in no concept set have the domain of their omop_record in config.yaml
+    included_domains = {included.concept_id: RECORD_DOMAINS.get((included.omop_record or "").split(".")[0], "")
+                        for included in include}
+    for concept in concepts.values():
+        concept.domain = context.concept_domains.get(concept.concept_id) or included_domains.get(concept.concept_id, "")
 
     return Output(concept_sets,
                   list(sorted(concepts.values(), key=lambda x: x.name)),

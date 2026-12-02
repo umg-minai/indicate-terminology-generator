@@ -145,6 +145,8 @@ class ConceptOutput:
     priority: Optional[int] = None
     redundancy_group: Optional[str] = None
     is_preferred: Optional[bool] = None
+    # domain of the concept in the OMOP vocabulary, e.g. Procedure or Observation
+    domain: str = ""
 
 
 @dataclass

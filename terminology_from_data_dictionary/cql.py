@@ -70,9 +70,17 @@ library {quoted(library_name)}
             system = 'E."OMOPSV Hierarchy"' if concept_output.descendants else 'E.OMOPSV'
             file.write(f"code {padded_name} '{concept_output.concept_id}' from {system}\n")
         # Write concept
-        concept_lines = ',\n  '.join(names)
-        file.write(f"""
-concept {quoted(concept_definition_name)}: {{
+        # one concept per domain, so that every concept has codes of one OMOP domain only
+        domains = sorted({concept.domain for concept in sorted_concepts})
+        if len(domains) > 1 and concepts_define:
+            raise RuntimeError(f"{library_name}: concepts_define cannot be used with concepts of several domains")
+        for domain in domains:
+            domain_names = [name for concept, name in zip(sorted_concepts, names) if concept.domain == domain]
+            concept_name = (concept_definition_name if len(domains) == 1
+                            else f"{concept_definition_name} ({domain or 'other'})")
+            concept_lines = ',\n  '.join(domain_names)
+            file.write(f"""
+concept {quoted(concept_name)}: {{
   {concept_lines}
 }}
 """)
