@@ -175,6 +175,29 @@ mappings:
       - "Total Positive End-Expiratory Pressure (Total PEEP)"
       - "Applied Positive End-Expiratory Pressure (PEEP)"
 
+  # QI07: one concept per kind of assessment, as in the definition of the indicator (issue #11)
+  - name: "Pain assessment"
+    join:
+      - "Behavioral Pain Scale (BPS)"
+      - "Numeric Pain Rating Scale"
+      - "Visual analog pain scale"
+
+  - name: "Sedation assessment"
+    join:
+      - "Ramsay sedation scale"
+      - "Richmond Agitation-Sedation Scale (RASS)"
+
+  - name: "Delirium assessment"
+    join:
+      - "3-minute Diagnostic Interview for CAM-defined Delirium (3D-CAM)"
+      - "4 A's Test for Delirium Screening"
+      - "Confusion Assessment Method for the Intensive Care Unit (CAM-ICU)"
+      - "Delirium Detection Score (DDS)"
+      - "Delirium Observation Screening (DOS) Scale"
+      - "Delirium Rating Scale-revised-98 (DRS-R-98)"
+      - "Intensive Care Delirium Screening Checklist (ICDSC)"
+      - "Nursing Delirium Screening Scale (Nu-DESC)"
+
 additional_concept_sets:
   - name: "Intensive Care Visit"
     omop_record: "VisitOccurrence | VisitDetail"
