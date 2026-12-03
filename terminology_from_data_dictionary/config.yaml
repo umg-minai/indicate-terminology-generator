@@ -5,6 +5,10 @@
 # An entry is only needed if a concept set has exceptions
 # (include, exclude, only, priorities), or if the QIs do not use it (used: false).
 mappings:
+  # QI01 does not use this concept set any more (issue #12)
+  - name: "Ventilation mode"
+    used: false
+
   # Category entries: all concept sets of a category (the name is just a label). The library of a category
   # has the codes of all its concept sets, so these concept sets get no library of their own.
   - name:        InsulinDrugs
