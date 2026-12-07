@@ -37,7 +37,7 @@ def test_the_function_needs_the_model_and_the_helpers():
     text = _library([_concept(1, "Inspiratory tidal volume", "SNOMED", 1)])
     assert "using OMOP version 'v5.4'\n" in text
     assert "include OMOPHelpers\n" in text
-    assert text.index("using OMOP") < text.index("include OMOPHelpers") < text.index("include IndicateQiElements")
+    assert text.index("using OMOP") < text.index("include OMOPHelpers") < text.index("include IndicateQiBase")
 
 
 def test_a_library_without_priorities_has_no_function():

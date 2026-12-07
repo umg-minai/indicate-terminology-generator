@@ -137,7 +137,7 @@ def test_a_double_quote_in_a_name_is_escaped():
     with tempfile.TemporaryDirectory() as directory:
         cql.write_cql_library(Output([], concepts, "url", "commit"), Path(directory), "Test", 'A "new" set')
         text = (Path(directory) / "Test.cql").read_text()
-    assert 'code "Wipes 5\\" wide (RxNorm)": \'1\' from E.OMOPSV\n' in text
+    assert 'code "Wipes 5\\" wide (RxNorm)": \'1\' from B.OMOPSV\n' in text
     assert 'concept "A \\"new\\" set": {\n  "Wipes 5\\" wide (RxNorm)"\n}' in text
 
 
