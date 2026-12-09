@@ -175,14 +175,6 @@ mappings:
       - "Total Positive End-Expiratory Pressure (Total PEEP)"
       - "Applied Positive End-Expiratory Pressure (PEEP)"
 
-  # The data dictionary has not added this code to the concept set yet (issue #10)
-  - name: "Advance care plan agreed"
-    include:
-      - concept_id: 45877806
-        name: "The patient has designated a decision-maker (if the patient is unable to make decisions) which is documented in the medical record."
-        omop_record: "Observation"
-        vocabulary: "LOINC"
-
   # QI07: one concept per kind of assessment, as in the definition of the indicator (issue #11)
   - name: "Pain assessment"
     join:
