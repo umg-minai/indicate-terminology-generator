@@ -217,6 +217,13 @@ mappings:
       - "Intensive Care Delirium Screening Checklist (ICDSC)"
       - "Nursing Delirium Screening Scale (Nu-DESC)"
 
+  # The quality indicators don't differentiate between the exact kinds
+  # of devices.
+  - name: "Intubation tube"
+    join:
+      - "Tracheostomy tube"
+      - "Endotracheal tube"
+
 # Concepts that are
 # - in no concept set of the data dictionary yet
 # - are described in general mapping instructions instead of concept
