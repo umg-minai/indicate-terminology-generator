@@ -138,11 +138,6 @@ mappings:
         redundancy_group: "Plateau pressure"
         is_preferred:     false
 
-  - name:         "Body height"
-    only:
-      - concept_id: 3036277
-        name:       "Body height"
-
   # PEEP (indicate-qi-definitions#29): QI01 uses total and applied PEEP without the dynamic
   # concepts, and not intrinsic PEEP. The priorities run over both concept sets.
   - name:         "Total Positive End-Expiratory Pressure (Total PEEP)"
