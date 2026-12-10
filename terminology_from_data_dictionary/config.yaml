@@ -251,3 +251,6 @@ additional_concept_sets:
         vocabulary: "RxNorm"
       - concept_id: 1550023
         name:       "insulin lispro"
+      - concept_id: 1513876
+        name:       "insulin lispro protamine, human"
+        vocabulary: "RxNorm"
