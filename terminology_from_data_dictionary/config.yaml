@@ -24,15 +24,6 @@ mappings:
       - concept_id: 46236950
         name:       "Fasting glucose [Moles/volume] in Serum, Plasma or Blood"
 
-  - name:         "Phosphate in blood"
-    exclude:
-      - concept_id: 3050450
-        name:       "Phosphate [Mass/volume] in Serum or Plasma --post dialysis"
-      - concept_id: 3049552
-        name:       "Phosphate [Mass/volume] in Serum or Plasma --pre dialysis"
-      - concept_id: 40759093
-        name:       "Phosphate [Moles/volume] in Serum or Plasma --post dialysis"
-
   - name:         "Consultation with patient"
     include:
       - concept_id: 4247376
