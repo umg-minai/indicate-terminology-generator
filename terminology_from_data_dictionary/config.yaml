@@ -62,6 +62,14 @@ mappings:
         name:       "Oxygen [Partial pressure] adjusted to patient's actual temperature in Arterial blood"
         priority:   2
 
+  # QI01 uses the arterial concepts only; the set also has venous, capillary and unspecified blood.
+  - name:         "Horowitz index (PaO2/FiO2)"
+    only:
+      - concept_id: 3029943
+        name:       "Horowitz index in Arterial blood"
+      - concept_id: 3029268
+        name:       "Horowitz index adjusted to patients actual temperature in Arterial blood"
+
   # "Tidal volume (Vt)" is measured in mL. "Tidal volume per body weight (Vt/kg)"
   # is a different concept set (unit mL/kg) and is not used here.
   - name:         "Tidal volume (Vt)"
