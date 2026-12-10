@@ -129,6 +129,33 @@ mappings:
         redundancy_group: "Plateau pressure"
         is_preferred:     false
 
+  # The concepts that the review of 2026-10-12 kept or added (indicate-qi-definitions#13).
+  # The set is the parent concept with all its descendants, which the review decided against.
+  - name:         "Catheter infection"
+    only:
+      - concept_id: 42537216
+        name:       "Catheter related bloodstream infection"
+      - concept_id: 42537043
+        name:       "CLABSI - central line associated bloodstream infection"
+      - concept_id: 4201197
+        name:       "Candidemia associated with intravascular line"
+      - concept_id: 4149606
+        name:       "Infection of intravenous catheter"
+      - concept_id: 43021261
+        name:       "Infection associated with totally implantable venous access device"
+      - concept_id: 4326841
+        name:       "Infection of central venous catheter exit site"
+      - concept_id: 764921
+        name:       "Infection of hemodialysis catheter"
+      - concept_id: 764924
+        name:       "Infection of hemodialysis temporary catheter"
+      - concept_id: 42537495
+        name:       "Infection of bloodstream associated with hemodialysis catheter in situ"
+      - concept_id: 42537540
+        name:       "Infection of bloodstream associated with temporary hemodialysis catheter in situ"
+      - concept_id: 42537497
+        name:       "Infection of bloodstream associated with tunneled hemodialysis catheter in situ"
+
   # PEEP (indicate-qi-definitions#29): QI01 uses total and applied PEEP without the dynamic
   # concepts, and not intrinsic PEEP. The priorities run over both concept sets.
   - name:         "Total Positive End-Expiratory Pressure (Total PEEP)"
