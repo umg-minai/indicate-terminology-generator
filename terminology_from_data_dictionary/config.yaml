@@ -188,8 +188,6 @@ mappings:
   - name:         "Intrinsic Positive End-Expiratory Pressure (auto-PEEP)"
     used:         false
 
-# Concepts that are in no concept set of the data dictionary (yet).
-# The names are the groups of the harmonizer's omop-concepts.csv.
   # One concept for the QIs, two concept sets in the data dictionary
   - name: "PEEP Concept"
     join:
@@ -219,6 +217,14 @@ mappings:
       - "Intensive Care Delirium Screening Checklist (ICDSC)"
       - "Nursing Delirium Screening Scale (Nu-DESC)"
 
+# Concepts that are
+# - in no concept set of the data dictionary yet
+# - are described in general mapping instructions instead of concept
+#   sets
+# - not represented as concept sets for some other reason
+#
+# Where applicable, the names match the groups of the harmonizer's old
+# omop-concepts.csv.
 additional_concept_sets:
   - name: "Intensive Care Visit"
     omop_record: "VisitOccurrence | VisitDetail"
