@@ -325,8 +325,19 @@ def generate_cql(output_directory, project_id=5):
     write_manifest(output_directory, files, project_id=project_id)
 
 
-def generate_markdown(output_directory):
+def generate_markdown(output_directory, project_id=5):
     configuration, context = load_configuration_and_concept_sets()
+
+    # The markdown files name their concept sets by hand. A set that is no longer in the project
+    # (so it has no CQL library) can still be found in the data dictionary, hence this check.
+    project_names = {entry.info.name for entry in
+                     load_project_concept_sets(project_id, context.concept_sets, context.resolved_concept_sets,
+                                               older_versions=True)}
+
+    def check_in_project(name: str):
+        if name not in project_names:
+            raise RuntimeError(f"A markdown file injects the concept set '{name}', which is not in project {project_id}. "
+                               f"Remove it from the inject comment if the QI does not use it")
 
     # Config entries are looked up by name: the data dictionary concept set name,
     # or the label of a category entry (e.g. "AnticoagulationDrugs").
@@ -335,6 +346,8 @@ def generate_markdown(output_directory):
     def resolve_name(name: str) -> Output:
         name = name.strip()
         mapping = config_mappings.get(name)
+        if mapping is None or isinstance(mapping, ConceptSetMapping):
+            check_in_project(name)
         if mapping is None:
             # No exceptions configured: use the concept set as it is
             return compute_output(context, [resolve_concept_set_name(context, name)], [], [])
