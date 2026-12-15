@@ -38,7 +38,7 @@ if [ "${DRY_RUN:-false}" = "true" ]; then
   exit 0
 fi
 if [ "${HAS_TOKEN:-false}" != "true" ]; then
-  echo "The secret CQL_INDICATE_QI_TOKEN is not set: cannot push to $TARGET_REPOSITORY." >&2
+  echo "No token of the GitHub App: cannot push to $TARGET_REPOSITORY." >&2
   exit 1
 fi
 
