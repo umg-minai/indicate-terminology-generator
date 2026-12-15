@@ -6,8 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: '23 3 * * *'  # every night: the libraries also change with the data dictionary
+  # to be started by hand after a change of the data dictionary (umg/dev), which triggers nothing here
   workflow_dispatch:
     inputs:
       dry_run:
