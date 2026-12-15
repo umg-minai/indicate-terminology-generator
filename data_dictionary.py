@@ -7,10 +7,10 @@ import glob
 
 
 # The data dictionary repository and branch that are used. Can be changed with configure(),
-# or on the command line (see main.py). For now the default is the UMG fork, because its branch
-# contains the additional insulin concept sets.
+# or on the command line (see main.py). The default is the dev branch of the UMG fork: it has the
+# changes of all our open pull requests to the data dictionary. It is merged into, never rebased.
 DEFAULT_REPOSITORY_URL = "https://github.com/umg-minai/data-dictionary"
-DEFAULT_BRANCH         = "umg/insulin-regular-isophane-lispro"
+DEFAULT_BRANCH         = "umg/dev"
 REPOSITORY_URL         = DEFAULT_REPOSITORY_URL
 BRANCH                 = DEFAULT_BRANCH
 CACHE_DIRECTORY        = pathlib.Path(BaseDirectory.xdg_cache_home)
