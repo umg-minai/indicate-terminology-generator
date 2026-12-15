@@ -33,13 +33,23 @@ jobs:
         with:
           path: generator
 
+      # The pull request in cql-indicate-qi is opened as the GitHub App, not as a person.
+      # A dry run only reads cql-indicate-qi and needs no such token.
+      - name: Get a token of the GitHub App
+        id: app-token
+        if: env.DRY_RUN != 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.CQL_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.CQL_BOT_PRIVATE_KEY }}
+          repositories: ${{ env.TARGET_REPOSITORY }}
+
       - name: Check out cql-indicate-qi
         uses: actions/checkout@v5
         with:
           repository: ${{ env.TARGET_REPOSITORY }}
           path: cql-indicate-qi
-          # needs write access to cql-indicate-qi; a dry run only reads it
-          token: ${{ secrets.CQL_INDICATE_QI_TOKEN || github.token }}
+          token: ${{ steps.app-token.outputs.token || github.token }}
 
       - uses: actions/setup-python@v6
         with:
@@ -59,6 +69,6 @@ jobs:
       - name: Propose the changed libraries
         working-directory: cql-indicate-qi
         env:
-          GH_TOKEN: ${{ secrets.CQL_INDICATE_QI_TOKEN || github.token }}
-          HAS_TOKEN: ${{ secrets.CQL_INDICATE_QI_TOKEN != '' }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          HAS_TOKEN: ${{ steps.app-token.outputs.token != '' }}
         run: bash ../generator/.github/scripts/propose_cql_libraries.sh
