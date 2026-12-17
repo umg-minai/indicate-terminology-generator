@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Optional
 import cql
 import data_dictionary
+import definitions
 import provenance
 import terminology_from_data_dictionary
 import synchronize_terminology
@@ -67,6 +68,15 @@ def generate_concept_set_list(output_file: Path,
                               cql_directory: Optional[Path] = typer.Option(None, help="Directory with the CQL libraries; cql-on-omop finds out which QI uses a concept. Default: --cql-directory of the tool"),
                               jar: Path = typer.Option("cql-on-omop.jar", help="cql-on-omop 1.1.16 or newer")):
     terminology_from_data_dictionary.generate_concept_set_list(output_file, project_id, cql_directory, jar)
+
+
+@app.command()
+def check_definitions(definitions_directory: Path,
+                      cql_directory: Optional[Path] = typer.Option(None, help="Directory with the CQL libraries. Default: --cql-directory of the tool"),
+                      jar: Path = typer.Option("cql-on-omop.jar", help="cql-on-omop 1.1.16 or newer")):
+    """Check that every QI library uses the concept sets that the tables of its definition list (a checkout of indicate-qi-definitions)."""
+    if definitions.check(definitions_directory, cql_directory, jar):
+        raise typer.Exit(1)
 
 
 if __name__ == "__main__":

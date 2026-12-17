@@ -69,9 +69,11 @@ def retrieve_used_concepts(timeout=60):
 
 
 def qi_libraries(cql_directory):
-    """The names of the QI libraries in a directory of CQL libraries, e.g. IndicateQi01Ventilation."""
+    """The names of the QI libraries in a directory of CQL libraries, e.g. IndicateQi01Ventilation.
+
+    Not their test and debug libraries: what only these use, the QI does not use."""
     return sorted(path.stem for path in Path(cql_directory).glob("IndicateQi[0-9][0-9]*.cql")
-                  if not path.stem.endswith("Test"))
+                  if not path.stem.endswith(("Test", "Debug")))
 
 
 def retrieve_qi_usage(cql_directory=None, jar=JAR_FILENAME, timeout=300):
