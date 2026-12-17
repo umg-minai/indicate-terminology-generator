@@ -246,6 +246,7 @@ additional_concept_sets:
         vocabulary: "Gender"
 
   # These ingredients are also in the insulin drug sets on purpose: the CQL needs both, the markdown shows only the drugs.
+  # Every insulin ingredient of a product in the insulin drug sets has to be here: QI03 adds up the strengths of these only.
   - name: "Insulin Ingredients"
     omop_record: "DrugStrength.ingredientConcept"
     concepts_define: "Insulin Ingredient Concepts"
@@ -255,6 +256,9 @@ additional_concept_sets:
       - concept_id: 1531601
         name:       "insulin aspart protamine, human"
         vocabulary: "RxNorm"
+      - concept_id: 35198096
+        name:       "insulin aspart"
+        vocabulary: "RxNorm Extension"
       - concept_id: 35602717
         name:       "insulin degludec"
       - concept_id: 1516976
@@ -265,10 +269,19 @@ additional_concept_sets:
         name:       "insulin glulisine, human"
       - concept_id: 1596977
         name:       "insulin, regular, human"
+      - concept_id: 1586346
+        name:       "insulin, regular, pork"
+        vocabulary: "RxNorm"
+      - concept_id: 42899447
+        name:       "insulin, pork"
+        vocabulary: "RxNorm"
       - concept_id: 46221581
         name:       "insulin isophane"
       - concept_id: 19090244
         name:       "insulin, prompt zinc, beef"
+        vocabulary: "RxNorm"
+      - concept_id: 1513849
+        name:       "lente insulin, human"
         vocabulary: "RxNorm"
       - concept_id: 1550023
         name:       "insulin lispro"
