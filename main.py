@@ -41,8 +41,9 @@ def check_generated(directory: Path):
 
 
 @app.command()
-def generate_markdown(output_directory: Path):
-    terminology_from_data_dictionary.generate_markdown(output_directory)
+def generate_markdown(output_directory: Path,
+                      manifest: Optional[Path] = typer.Option(None, help="Write how the tables were made (tool version, data dictionary commit) to this file")):
+    terminology_from_data_dictionary.generate_markdown(output_directory, manifest=manifest)
 
 
 @app.command()

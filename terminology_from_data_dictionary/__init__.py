@@ -12,7 +12,7 @@ from terminology_from_data_dictionary.cql import write_cql_library, cql_library_
 from terminology_from_data_dictionary.markdown import update_markdown_files, concept_sort_key
 from terminology_from_data_dictionary.project import load_project_concept_sets
 import cql as cql_on_omop
-from provenance import generation_info, write_manifest
+from provenance import generation_info, write_generation_info, write_manifest
 from utilities import format_concept_for_terminal
 
 
@@ -325,7 +325,9 @@ def generate_cql(output_directory, project_id=5):
     write_manifest(output_directory, files, project_id=project_id)
 
 
-def generate_markdown(output_directory, project_id=5):
+def generate_markdown(output_directory, project_id=5, manifest=None):
+    """Write the table under every inject comment of the markdown files. ``manifest``: a file that gets
+    how the tables were made (tool version, data dictionary commit)."""
     configuration, context = load_configuration_and_concept_sets()
 
     # The markdown files name their concept sets by hand. A set that is no longer in the project
@@ -363,6 +365,8 @@ def generate_markdown(output_directory, project_id=5):
                               mapping.priorities, mapping.only)
 
     update_markdown_files(resolve_name, output_directory)
+    if manifest:
+        write_generation_info(manifest, project_id=project_id)
 
 
 def print_project_concept_sets(project_id):

@@ -40,6 +40,18 @@ def test_a_file_that_was_changed_or_removed_after_the_run_is_found():
                                                            "Heparin.cql is missing"])
 
 
+def test_how_files_were_made_can_be_written_to_a_file_of_its_own():
+    provenance.generation_info = lambda: {"tool_version": "abc", "data_dictionary": {"branch": "umg/dev", "commit": "def"}}
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "concept-tables.yaml"
+        provenance.write_generation_info(path, project_id=5)
+        text = path.read_text()
+    assert yaml.safe_load(text) == {"generated": {"project_id": 5, "tool_version": "abc",
+                                                  "data_dictionary": {"branch": "umg/dev", "commit": "def"}}}
+    # the workflow reads the values line by line, as from generated.yaml
+    assert "  tool_version: abc\n" in text and "    commit: def\n" in text
+
+
 if __name__ == "__main__":
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
     for test in tests:
