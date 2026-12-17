@@ -320,6 +320,7 @@ def generate_cql(output_directory, project_id=5):
     for name, definition, output, concepts_define in libraries:
         filename = write_cql_library(output, output_directory, cql_library_name(name), definition, concepts_define)
         files[filename.name] = {"concept_sets": [{"concept_set_id": info.concept_set_id,
+                                                  "name": info.name,
                                                   "version": info.concept_set.get("version")}
                                                  for info in sorted(output.concept_sets, key=lambda info: info.concept_set_id)]}
     write_manifest(output_directory, files, project_id=project_id)

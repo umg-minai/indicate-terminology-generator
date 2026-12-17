@@ -20,7 +20,7 @@ def expect_error(function, *arguments):
 def test_the_qi_libraries_are_found_by_their_names():
     with tempfile.TemporaryDirectory() as directory:
         for name in ("IndicateQi01Ventilation", "IndicateQi03Feeding", "IndicateQi03FeedingTest",
-                     "IndicateQiElements", "IndicateQiUtilities", "BodyHeight"):
+                     "IndicateQi03FeedingDebug", "IndicateQiElements", "IndicateQiUtilities", "BodyHeight"):
             (Path(directory) / f"{name}.cql").write_text("")
         assert cql_on_omop.qi_libraries(directory) == ["IndicateQi01Ventilation", "IndicateQi03Feeding"]
 

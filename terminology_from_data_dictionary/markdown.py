@@ -30,6 +30,26 @@ def format_concept_set_for_markdown(concept_set_id: int, concept_set_name: str, 
     return f"{link} v{concept_set_version}"
 
 
+def injected_concept_sets(text: str):
+    """The concept sets in the tables under the inject comments of a markdown text: id -> name.
+
+    Read from the column "DD Concept Set" as format_concept_set_for_markdown writes it, so a long
+    name is cut. Rows of concepts that are in no concept set ("Added by UMG") give nothing."""
+    # no "[" or "|" in the name: a concept name with brackets in another column must not start a match
+    link = re.compile(r"\[((?:[^\[\]|\\]|\\.)*) \((\d+)\)\]\(" + re.escape(make_concept_set_url("")) + r"\2\)")
+    concept_sets = {}
+    in_table = False
+    for line in text.splitlines():
+        if re.fullmatch(r"<!-- inject:.+? -->", line):
+            in_table = True
+        elif in_table and line.startswith("|"):
+            for name, concept_set_id in link.findall(line):
+                concept_sets[int(concept_set_id)] = name.replace("\\[", "[").replace("\\]", "]")
+        else:
+            in_table = False
+    return concept_sets
+
+
 def concept_sort_key(concept):
     # Concepts with a priority come first, in priority order; the rest by name.
     has_priority = concept.priority is not None
