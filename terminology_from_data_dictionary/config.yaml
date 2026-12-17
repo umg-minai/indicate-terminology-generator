@@ -25,11 +25,6 @@ mappings:
         name:       "Fasting glucose [Moles/volume] in Serum, Plasma or Blood"
 
   - name:         "Consultation with patient"
-    include:
-      - concept_id: 4247376
-        name:       "Discussion about care plan with family"
-        omop_record: "Observation"
-        vocabulary: "SNOMED"
     concepts:
       - concept_id:       37164964
         name:             "Consultation with patient"
