@@ -56,6 +56,15 @@ def write_manifest(directory, files, **generated):
                                            + yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=200))
 
 
+def write_generation_info(path, **generated):
+    """Write how files were made to a file of its own: the block ``generated`` of generated.yaml.
+
+    For generated parts of files that are written by hand otherwise (the tables in the QI definitions),
+    so there is no folder of generated files to put a manifest in."""
+    document = {"generated": {**generated, **generation_info()}}
+    pathlib.Path(path).write_text(yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=200))
+
+
 def check_manifest(directory):
     """Compare the generated files with generated.yaml. Returns the number of files and what does not match."""
     directory = pathlib.Path(directory)

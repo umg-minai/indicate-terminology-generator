@@ -1,0 +1,112 @@
+# Writes the CQL libraries into cql-indicate-qi and the concept tables into indicate-qi-definitions,
+# and proposes each there as a pull request when a file changed. A pull request of this repository
+# only shows what it would change (dry run).
+name: update-generated-files
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # to be started by hand after a change of the data dictionary (umg/dev), which triggers nothing here,
+  # and after a change of an inject comment in indicate-qi-definitions
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only show what would change, open no pull request'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-generated-files-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      CQL_REPOSITORY: umg-minai/cql-indicate-qi
+      DEFINITIONS_REPOSITORY: umg-minai/indicate-qi-definitions
+      DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run == true }}
+    steps:
+      - name: Check out the generator
+        uses: actions/checkout@v5
+        with:
+          path: generator
+
+      # The pull requests are opened as the GitHub App, not as a person.
+      # A dry run only reads the two repositories and needs no such token.
+      - name: Get a token of the GitHub App
+        id: app-token
+        if: env.DRY_RUN != 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.CQL_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.CQL_BOT_PRIVATE_KEY }}
+          repositories: |
+            ${{ env.CQL_REPOSITORY }}
+            ${{ env.DEFINITIONS_REPOSITORY }}
+
+      - name: Check out cql-indicate-qi
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.CQL_REPOSITORY }}
+          path: cql-indicate-qi
+          token: ${{ steps.app-token.outputs.token || github.token }}
+
+      - name: Check out indicate-qi-definitions
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ env.DEFINITIONS_REPOSITORY }}
+          path: indicate-qi-definitions
+          token: ${{ steps.app-token.outputs.token || github.token }}
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: generator/requirements.txt
+
+      - name: Install the generator
+        run: pip install -r generator/requirements.txt
+
+      - name: Generate the libraries
+        working-directory: generator
+        run: |
+          python main.py generate-cql ../cql-indicate-qi/cql
+          python main.py check-generated ../cql-indicate-qi/cql
+
+      - name: Propose the changed libraries
+        working-directory: cql-indicate-qi
+        env:
+          TARGET_REPOSITORY: ${{ env.CQL_REPOSITORY }}
+          BRANCH: auto/terminology-libraries
+          SUBJECT: Terminology libraries
+          WRITTEN: cql
+          # generated.yaml changes with every run, so only a changed library counts
+          CHANGED: cql/*.cql
+          MANIFEST: cql/generated.yaml
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          HAS_TOKEN: ${{ steps.app-token.outputs.token != '' }}
+        run: bash ../generator/.github/scripts/propose_generated_files.sh
+
+      # After the libraries: generate-markdown stops at an inject comment that names a concept set
+      # which is no longer in the project, and that must not hold back the libraries.
+      - name: Generate the concept tables
+        working-directory: generator
+        run: python main.py generate-markdown ../indicate-qi-definitions --manifest "$RUNNER_TEMP/concept-tables.yaml"
+
+      - name: Propose the changed concept tables
+        working-directory: indicate-qi-definitions
+        env:
+          TARGET_REPOSITORY: ${{ env.DEFINITIONS_REPOSITORY }}
+          BRANCH: auto/concept-tables
+          SUBJECT: Concept tables
+          WRITTEN: '*.md'
+          CHANGED: '*.md'
+          MANIFEST: ${{ runner.temp }}/concept-tables.yaml
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          HAS_TOKEN: ${{ steps.app-token.outputs.token != '' }}
+        run: bash ../generator/.github/scripts/propose_generated_files.sh
